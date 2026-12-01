@@ -50,6 +50,20 @@
       "when": 1796113600140,
       "tag": "0006_complete_store_isolation",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796115658456,
+      "tag": "0007_validate_store_hours_and_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796115719553,
+      "tag": "0008_referral_email_per_store",
+      "breakpoints": true
     }
   ]
 }

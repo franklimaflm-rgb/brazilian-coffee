@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams, Navigate } from "react-router-dom";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { normalizeSettings, isOpenAt, formatHours } from "@/lib/storeSettings";
+import { normalizeSettings, formatHours } from "@/lib/storeSettings";
+import { brandTokens, storeOpenAt } from "@/lib/storePlatformRules";
+import { StoreExtras } from "@/components/StoreExtras";
 import type { Store } from "@/lib/platform";
 import { SEO } from "@/components/SEO";
 import { Button } from "@/components/ui/button";
@@ -28,6 +30,8 @@ const checkout = z.object({
 
 const StorePage = () => {
   const { slug } = useParams();
+  const [search] = useSearchParams();
+  const [referral, setReferral] = useState(search.get("ref") ?? "");
   const [store, setStore] = useState<Store | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,19 +41,23 @@ const StorePage = () => {
   const [done, setDone] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+    setStore(null); setLoading(true); setProducts([]); setCart({}); setDone(null);
     (async () => {
       const { data: s } = await supabase.from("stores").select("*").eq("slug", slug ?? "").eq("active", true).maybeSingle();
+      if (cancelled) return;
       if (s) {
         setStore(s as unknown as Store);
         const { data: p } = await supabase.from("coffee_products").select("id, name, description, price, image_url").eq("store_id", s.id).eq("available", true).order("name");
-        setProducts((p as Product[]) ?? []);
+        if (!cancelled) setProducts((p as Product[]) ?? []);
       }
-      setLoading(false);
+      if (!cancelled) setLoading(false);
     })();
+    return () => { cancelled = true; };
   }, [slug]);
 
   const hours = useMemo(() => normalizeSettings({ opening_hours: store?.opening_hours }).opening_hours, [store]);
-  const open = store ? isOpenAt(hours) : false;
+  const open = store ? storeOpenAt(hours, store.timezone) : false;
   const subtotal = products.reduce((t, p) => t + (cart[p.id] ?? 0) * Number(p.price), 0);
   const fee = Number(store?.delivery_fee ?? 0);
   const min = Number(store?.min_order_amount ?? 0);
@@ -70,9 +78,10 @@ const StorePage = () => {
       _address: { street: d.street, city: d.city, postal_code: d.postal_code },
       _items: Object.entries(cart).filter(([, q]) => q > 0).map(([coffee_product_id, quantity]) => ({ coffee_product_id, quantity })),
       _instructions: d.notes || null,
+      _referral_code: referral.trim().toUpperCase(),
     });
     setSending(false);
-    if (error) return toast.error(error.message.includes("STORE_CLOSED") ? "A loja está fechada agora." : error.message.includes("MIN_ORDER") ? `Pedido mínimo: ${money(min)}` : "Não foi possível enviar o pedido.");
+    if (error) return toast.error(error.message.includes("STORE_CLOSED") ? "A loja está fechada agora." : error.message.includes("MIN_ORDER") ? `Pedido mínimo: ${money(min)}` : error.message.includes("referral") || error.message.includes("referral code") ? "Código de indicação inválido ou não permitido para este cliente." : "Não foi possível enviar o pedido.");
     setDone(String(data));
     setCart({});
   };
@@ -80,13 +89,14 @@ const StorePage = () => {
   if (loading) return <div className="flex justify-center py-20"><Loader2 className="animate-spin" /></div>;
   if (!store) return <div className="max-w-xl mx-auto py-20 text-center"><h1 className="text-2xl font-bold">Loja não encontrada</h1></div>;
 
-  const brand = { backgroundColor: store.primary_color };
+  if (store.slug === "brazilian-coffee") return <Navigate to="/delivery" replace />;
+  const brand = brandTokens(store.primary_color) as React.CSSProperties;
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
 
   return (
-    <div className="min-h-[100dvh] bg-background">
+    <div className="min-h-[100dvh] bg-background store-theme" style={brand}>
       <SEO title={store.name} description={store.description ?? `Peça online no ${store.name}`} path={`/loja/${store.slug}`} />
-      <header className="text-primary-foreground" style={brand}>
+      <header className="store-brand-band">
         <div className="max-w-4xl mx-auto px-4 py-8 flex items-center gap-4">
           {store.logo_url ? <img src={store.logo_url} alt={`Logo ${store.name}`} className="w-16 h-16 rounded-2xl object-cover bg-card" /> : <Coffee className="w-12 h-12" />}
           <div>
@@ -101,9 +111,9 @@ const StorePage = () => {
           <h2 className="text-xl font-semibold">Cardápio</h2>
           {products.length === 0 && <p className="text-muted-foreground">Esta loja ainda não tem produtos.</p>}
           {products.map((p) => (
-            <Card key={p.id} className="rounded-2xl"><CardContent className="p-4 flex gap-4 items-center">
-              {p.image_url && <img src={p.image_url} alt={p.name} className="w-20 h-20 rounded-xl object-cover" />}
-              <div className="flex-1 min-w-0">
+            <Card key={p.id} className="rounded-2xl"><CardContent className="p-4 flex gap-3 items-center flex-wrap">
+              {p.image_url && <img src={p.image_url} alt={p.name} className="w-16 h-16 rounded-xl object-cover" />}
+              <div className="flex-1 min-w-[8rem] break-words">
                 <h3 className="font-semibold">{p.name}</h3>
                 {p.description && <p className="text-sm text-muted-foreground">{p.description}</p>}
                 <p className="font-medium mt-1">{money(Number(p.price))}</p>
@@ -119,7 +129,7 @@ const StorePage = () => {
         <aside>
           <Card className="rounded-2xl"><CardContent className="p-4 space-y-3">
             {done ? (
-              <div className="text-center space-y-2"><h2 className="font-semibold text-lg">Pedido enviado!</h2><p>Número do pedido: <strong>{done}</strong></p>
+              <div className="text-center space-y-2"><h2 className="font-semibold text-lg">Pedido enviado!</h2><p>Número do pedido: <strong className="break-all">{done}</strong></p>
                 {store.whatsapp && <p className="text-sm text-muted-foreground">Dúvidas? WhatsApp: {store.whatsapp}</p>}
                 <Button variant="outline" onClick={() => setDone(null)}>Fazer outro pedido</Button></div>
             ) : (
@@ -139,6 +149,7 @@ const StorePage = () => {
                   <div><Label htmlFor="o-city">Cidade</Label><Input id="o-city" value={f.city} onChange={set("city")} maxLength={100} /></div>
                   <div><Label htmlFor="o-pc">Código postal</Label><Input id="o-pc" value={f.postal_code} onChange={set("postal_code")} maxLength={20} /></div>
                 </div>
+                <div><Label htmlFor="o-ref">Código de indicação (opcional)</Label><Input id="o-ref" value={referral} maxLength={20} onChange={e => setReferral(e.target.value.toUpperCase())} /></div>
                 <div><Label htmlFor="o-notes">Observações</Label><Textarea id="o-notes" value={f.notes} onChange={set("notes")} maxLength={500} rows={2} /></div>
                 <Button type="submit" className="w-full" disabled={sending || !open}>{!open ? "Loja fechada" : sending ? "Enviando..." : "Fazer pedido"}</Button>
               </form>
@@ -146,6 +157,7 @@ const StorePage = () => {
           </CardContent></Card>
         </aside>
       </main>
+      <StoreExtras store={store} />
     </div>
   );
 };

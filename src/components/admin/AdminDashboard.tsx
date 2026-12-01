@@ -36,8 +36,9 @@ export const AdminDashboard = ({ isAuthenticated }: { isAuthenticated: boolean }
   useEffect(() => {
     if (loading) return;
     const ids = new Set(list.map((o) => o.id));
-    if (known.current) {
-      const fresh = list.filter((o) => !known.current!.has(o.id));
+    const previous = known.current;
+    if (previous) {
+      const fresh = list.filter((o) => !previous.has(o.id));
       if (fresh.length) {
         beep();
         toast.success(`Novo pedido #${fresh[0].order_number}!`, { duration: 10000 });

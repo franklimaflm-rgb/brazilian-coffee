@@ -9,7 +9,7 @@ export type Store = {
   id: string; slug: string; name: string; description: string | null; logo_url: string | null;
   primary_color: string; whatsapp: string | null; address: string | null;
   delivery_fee: number; min_order_amount: number; opening_hours: DayHours[];
-  owner_id: string | null; active: boolean; created_at: string;
+  timezone: string; owner_id: string | null; active: boolean; created_at: string;
 };
 
 export const slugify = (s: string) =>

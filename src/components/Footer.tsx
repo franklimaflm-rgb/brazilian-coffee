@@ -68,6 +68,7 @@ export const Footer = () => {
               <Link to="/delivery" className="block text-sm text-muted-foreground hover:text-primary transition-colors">
                 {t('nav.delivery')}
               </Link>
+              <Link to="/para-cafes" className="block text-sm text-muted-foreground hover:text-primary transition-colors">Criar loja para meu café</Link>
               <Link to="/auth" className="block text-sm text-muted-foreground hover:text-primary transition-colors">
                 {t('auth.login')} / {t('auth.signup')}
               </Link>

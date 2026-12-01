@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Coffee, ClipboardList, Settings, Store } from "lucide-react";
+import heroImage from "@/assets/coffee-hero.jpg";
 import { toast } from "sonner";
 
 const schema = z.object({
@@ -49,15 +50,19 @@ const ForCafesPage = () => {
   return (
     <div className="min-h-[100dvh] bg-background">
       <SEO title="Crie a loja online do seu café — grátis" description="Monte a loja de entrega do seu café em minutos: cardápio, pedidos, horários e taxa de entrega num painel simples." path="/para-cafes" />
-      <header className="max-w-5xl mx-auto px-4 py-5 flex items-center justify-between">
+      <header className="max-w-5xl mx-auto px-4 py-5 flex items-center justify-between gap-3 flex-wrap">
         <Link to="/" className="flex items-center gap-2 font-bold"><Coffee className="w-6 h-6 text-primary" />Café Academy</Link>
         <Button asChild variant="outline"><Link to="/painel">Entrar no meu painel</Link></Button>
       </header>
       <main className="max-w-5xl mx-auto px-4 pb-16 space-y-16">
-        <section className="text-center pt-10 space-y-5">
-          <h1 className="text-3xl tablet:text-5xl font-bold max-w-3xl mx-auto">A loja de entrega do seu café, pronta em minutos</h1>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">Cadastre-se, coloque seu cardápio e comece a receber pedidos. Grátis.</p>
+        <section className="relative text-center py-12 tablet:py-20 overflow-hidden">
+          <img src={heroImage} alt="Café preparado para servir" className="absolute inset-0 w-full h-full object-cover" />
+          <div className="platform-hero-shade absolute inset-0" />
+          <div className="relative platform-hero-text space-y-5 px-4">
+          <h1 className="text-3xl tablet:text-5xl font-bold max-w-3xl mx-auto">Loja online para cafés</h1>
+          <p className="text-lg max-w-2xl mx-auto">Cadastre-se, coloque seu cardápio e comece a receber pedidos. Grátis.</p>
           <Button asChild size="lg" className="rounded-2xl"><Link to="/criar-loja">Criar minha loja grátis</Link></Button>
+          </div>
         </section>
         <section className="grid tablet:grid-cols-3 gap-4">
           {features.map((f) => (
@@ -71,7 +76,7 @@ const ForCafesPage = () => {
           <h2 className="text-2xl font-bold text-center mb-2">Fale conosco</h2>
           <p className="text-center text-muted-foreground mb-6">Prefere ajuda para montar sua loja? Mande uma mensagem.</p>
           {sent ? (
-            <Card className="rounded-2xl"><CardContent className="p-6 text-center">Mensagem enviada! Vamos responder no seu e-mail.</CardContent></Card>
+            <Card className="rounded-2xl"><CardContent className="p-6 text-center">Mensagem recebida. Seu e-mail ficou registrado para contato.</CardContent></Card>
           ) : (
             <form onSubmit={submit} className="space-y-3">
               <div><Label htmlFor="c-name">Seu nome</Label><Input id="c-name" value={form.name} onChange={set("name")} maxLength={100} /></div>

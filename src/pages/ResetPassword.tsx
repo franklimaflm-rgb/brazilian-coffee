@@ -95,6 +95,10 @@ const ResetPassword = () => {
       if (user) {
         const { data: isAdmin } = await supabase.rpc('has_role', { _user_id: user.id, _role: 'admin' });
         if (isAdmin === true) destination = '/ADMIN';
+        else {
+          const { data: memberships } = await supabase.from('store_members').select('store_id').eq('user_id', user.id).limit(1);
+          if (memberships?.length) destination = '/painel';
+        }
       }
     } catch {
       // Role check failed — fall back to the home page.

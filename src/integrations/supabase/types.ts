@@ -27,6 +27,7 @@ export type Database = {
           state: string | null
           street: string
         }
+        ComputedFields: never
         Insert: {
           city: string
           country?: string
@@ -72,6 +73,7 @@ export type Database = {
           price: number
           store_id: string
         }
+        ComputedFields: never
         Insert: {
           available?: boolean
           created_at?: string
@@ -112,6 +114,7 @@ export type Database = {
           name: string
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           cafe_name?: string | null
           created_at?: string
@@ -143,6 +146,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -183,6 +187,7 @@ export type Database = {
           total_price: number
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           coffee_product_id: string
           created_at?: string
@@ -232,6 +237,7 @@ export type Database = {
           total_amount: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address_id?: string | null
           created_at?: string
@@ -289,6 +295,7 @@ export type Database = {
           owner_email: string
           store_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -324,6 +331,7 @@ export type Database = {
           reward_used_order_id: string | null
           store_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -385,6 +393,7 @@ export type Database = {
           store_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           role?: string
           store_id: string
@@ -411,15 +420,16 @@ export type Database = {
           delivery_fee_per_km: number
           id: boolean
           min_order_amount: number
-          opening_hours: Json
+          opening_hours: NonNullable<Json>
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           delivery_base_fee?: number
           delivery_fee_per_km?: number
           id?: boolean
           min_order_amount?: number
-          opening_hours?: Json
+          opening_hours?: NonNullable<Json>
           updated_at?: string
         }
         Update: {
@@ -427,7 +437,7 @@ export type Database = {
           delivery_fee_per_km?: number
           id?: boolean
           min_order_amount?: number
-          opening_hours?: Json
+          opening_hours?: NonNullable<Json>
           updated_at?: string
         }
         Relationships: []
@@ -443,7 +453,7 @@ export type Database = {
           logo_url: string | null
           min_order_amount: number
           name: string
-          opening_hours: Json
+          opening_hours: NonNullable<Json>
           owner_id: string | null
           primary_color: string
           slug: string
@@ -451,6 +461,7 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           address?: string | null
@@ -461,7 +472,7 @@ export type Database = {
           logo_url?: string | null
           min_order_amount?: number
           name: string
-          opening_hours?: Json
+          opening_hours?: NonNullable<Json>
           owner_id?: string | null
           primary_color?: string
           slug: string
@@ -479,7 +490,7 @@ export type Database = {
           logo_url?: string | null
           min_order_amount?: number
           name?: string
-          opening_hours?: Json
+          opening_hours?: NonNullable<Json>
           owner_id?: string | null
           primary_color?: string
           slug?: string
@@ -496,6 +507,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string

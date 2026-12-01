@@ -1,0 +1,2 @@
+ALTER TABLE public.referral_codes ADD CONSTRAINT referral_codes_store_email_unique UNIQUE(store_id,owner_email);
+ALTER TABLE public.referral_codes DROP CONSTRAINT referral_codes_owner_email_key;

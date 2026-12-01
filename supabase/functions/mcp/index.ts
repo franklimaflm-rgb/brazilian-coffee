@@ -126,7 +126,7 @@ var list_my_orders_default = defineTool3({
       return { content: [{ type: "text", text: "Not authenticated" }], isError: true };
     }
     const supabase = supabaseForUser(ctx);
-    const { data, error } = await supabase.from("orders").select("id, order_number, status, total_amount, delivery_instructions, created_at").order("created_at", { ascending: false }).limit(25);
+    const { data, error } = await supabase.from("orders").select("id, order_number, status, total_amount, delivery_instructions, created_at").eq("store_id", "00000000-0000-0000-0000-000000000001").order("created_at", { ascending: false }).limit(25);
     if (error) return { content: [{ type: "text", text: error.message }], isError: true };
     return {
       content: [{ type: "text", text: JSON.stringify(data ?? []) }],

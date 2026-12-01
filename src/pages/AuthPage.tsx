@@ -29,7 +29,7 @@ const AuthPage = () => {
   const { t } = useLanguage();
 
   // Same-origin relative path to return to after authentication (e.g. OAuth consent).
-  const rawNext = searchParams.get('next') ?? '';
+  const rawNext = searchParams.get('next') ?? sessionStorage.getItem('owner_next') ?? '';
   const nextPath = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/';
 
   useEffect(() => {
@@ -204,10 +204,11 @@ const AuthPage = () => {
   };
 
   const handleGoogleSignIn = async () => {
+    sessionStorage.setItem("owner_next", nextPath);
     setIsLoading(true);
     try {
       const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: `${window.location.origin}${nextPath}`,
+        redirect_uri: `${window.location.origin}/auth`,
       });
 
       if (result.error) {

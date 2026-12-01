@@ -2,6 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useOwnerSession } from "@/hooks/useOwnerSession";
+import { productSchema } from "@/lib/storePlatformRules";
+import { CustomersTab } from "@/components/admin/CustomersTab";
+import { ReferralsTab } from "@/components/admin/ReferralsTab";
+import type { AdminOrder } from "@/components/admin/adminUtils";
+import type { OrderStatus } from "@/hooks/useAdmin";
 import { type Store, uploadStoreImage } from "@/lib/platform";
 import { DAY_NAMES, normalizeSettings, type DayHours } from "@/lib/storeSettings";
 import { SEO } from "@/components/SEO";
@@ -29,7 +34,7 @@ const ImageInput = ({ storeId, onUrl, label }: { storeId: string; onUrl: (u: str
   const [busy, setBusy] = useState(false);
   return (
     <div><Label>{label}</Label>
-      <Input type="file" accept="image/*" disabled={busy} onChange={async (e) => {
+      <Input aria-label={label} type="file" accept="image/png,image/jpeg,image/webp" disabled={busy} onChange={async (e) => {
         const file = e.target.files?.[0]; if (!file) return;
         setBusy(true);
         try { onUrl(await uploadStoreImage(storeId, file)); toast.success("Imagem enviada"); }
@@ -50,9 +55,9 @@ const ProductsTab = ({ store }: { store: Store }) => {
   useEffect(() => { load(); }, [load]);
 
   const add = async () => {
-    const price = Number(draft.price);
-    if (!draft.name.trim() || draft.name.length > 100) return toast.error("Informe o nome do produto.");
-    if (!(price > 0) || price > 1000) return toast.error("Preço inválido.");
+    const valid = productSchema.safeParse(draft);
+    if (!valid.success) return toast.error(valid.error.issues[0].message);
+    const price = valid.data.price;
     const { error } = await supabase.from("coffee_products").insert({
       id: crypto.randomUUID(), store_id: store.id, name: draft.name.trim(), description: draft.description.trim().slice(0, 500) || null, price, image_url: draft.image_url || null, available: true,
     });
@@ -82,7 +87,7 @@ const ProductsTab = ({ store }: { store: Store }) => {
       {items.map((p) => (
         <Card key={p.id} className="rounded-2xl"><CardContent className="p-4 flex gap-3 items-center flex-wrap">
           {p.image_url && <img src={p.image_url} alt={p.name} className="w-14 h-14 rounded-xl object-cover" />}
-          <div className="flex-1 min-w-[10rem]"><p className="font-semibold">{p.name}</p><p className="text-sm text-muted-foreground">{money(p.price)}</p></div>
+          <div className="flex-1 min-w-[10rem] space-y-2"><Input aria-label={`Nome de ${p.name}`} defaultValue={p.name} maxLength={100} onBlur={e => { const name=e.target.value.trim(); if(name && name!==p.name) update(p,{name}); }}/><Textarea aria-label={`Descrição de ${p.name}`} defaultValue={p.description ?? ""} maxLength={500} rows={2} onBlur={e => {if(e.target.value!==p.description) update(p,{description:e.target.value.trim() || null});}}/><ImageInput storeId={store.id} label={`Foto de ${p.name}`} onUrl={u => update(p,{image_url:u})}/></div>
           <Input type="number" className="w-24" defaultValue={p.price} aria-label={`Preço de ${p.name}`} onBlur={(e) => { const v = Number(e.target.value); if (v > 0 && v <= 1000 && v !== Number(p.price)) update(p, { price: v }); }} />
           <div className="flex items-center gap-2 text-sm"><Switch checked={p.available} onCheckedChange={(v) => update(p, { available: v })} aria-label={`${p.name} disponível`} />{p.available ? "Disponível" : "Esgotado"}</div>
           <Button size="icon" variant="ghost" aria-label={`Apagar ${p.name}`} onClick={() => remove(p)}><Trash2 className="w-4 h-4" /></Button>
@@ -92,7 +97,7 @@ const ProductsTab = ({ store }: { store: Store }) => {
   );
 };
 
-const OrdersTab = ({ store }: { store: Store }) => {
+const OrdersTab = ({ store, customersOnly = false }: { store: Store; customersOnly?: boolean }) => {
   const [orders, setOrders] = useState<Order[]>([]);
   const load = useCallback(async () => {
     const { data } = await supabase.from("orders").select("id, order_number, status, total_amount, created_at, delivery_instructions, customers(name, email, phone), addresses(street, city, postal_code), order_items(quantity, total_price, coffee_products(name))")
@@ -101,9 +106,10 @@ const OrdersTab = ({ store }: { store: Store }) => {
   }, [store.id]);
   useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
   const setStatus = async (id: string, status: string) => {
-    const { error } = await supabase.from("orders").update({ status: status as Order["status"] as never }).eq("id", id);
+    const { error } = await supabase.from("orders").update({ status: status as OrderStatus }).eq("id", id);
     if (error) toast.error("Não foi possível alterar."); else load();
   };
+  if (customersOnly) return <CustomersTab orders={orders as unknown as AdminOrder[]} />;
   if (orders.length === 0) return <p className="text-muted-foreground">Nenhum pedido ainda. Compartilhe o link da sua loja!</p>;
   return (
     <div className="space-y-3">
@@ -137,7 +143,7 @@ const StoreTab = ({ store, onSaved }: { store: Store; onSaved: () => void }) => 
     setSaving(true);
     const { error } = await supabase.from("stores").update({
       name: f.name.trim(), description: f.description?.trim() || null, whatsapp: f.whatsapp?.trim() || null, address: f.address?.trim() || null,
-      primary_color: f.primary_color, logo_url: f.logo_url, delivery_fee: fee, min_order_amount: min, opening_hours: f.opening_hours,
+      primary_color: f.primary_color, logo_url: f.logo_url, timezone: f.timezone, delivery_fee: fee, min_order_amount: min, opening_hours: f.opening_hours,
     }).eq("id", store.id);
     setSaving(false);
     if (error) return toast.error("Não foi possível salvar.");
@@ -159,12 +165,13 @@ const StoreTab = ({ store, onSaved }: { store: Store; onSaved: () => void }) => 
         </div>
       </CardContent></Card>
       <Card className="rounded-2xl"><CardContent className="p-4 space-y-3">
-        <h3 className="font-semibold">Horário de funcionamento (horário de Londres)</h3>
+        <h3 className="font-semibold">Horário de funcionamento</h3>
+        <Label htmlFor="st-zone">Fuso horário</Label><Select value={f.timezone} onValueChange={timezone=>setF({...f,timezone})}><SelectTrigger id="st-zone" className="max-w-xs"><SelectValue /></SelectTrigger><SelectContent>{["Europe/London","Europe/Lisbon","America/Sao_Paulo","America/New_York"].map(z=><SelectItem key={z} value={z}>{z}</SelectItem>)}</SelectContent></Select>
         {f.opening_hours.map((d, i) => (
-          <div key={i} className="grid grid-cols-[6.5rem_auto_1fr] items-center gap-3">
+          <div key={i} className="grid grid-cols-[6.5rem_auto] tablet:grid-cols-[6.5rem_auto_1fr] items-center gap-3">
             <span className="font-medium">{DAY_NAMES["pt-BR"][i]}</span>
             <Switch checked={d.open} onCheckedChange={(v) => setDay(i, { open: v })} aria-label={`${DAY_NAMES["pt-BR"][i]} aberto`} />
-            {d.open ? <div className="flex items-center gap-2">
+            {d.open ? <div className="flex items-center gap-2 col-span-2 tablet:col-span-1">
               <Input type="time" className="w-28" value={d.from} onChange={(e) => setDay(i, { from: e.target.value })} aria-label={`${DAY_NAMES["pt-BR"][i]} abre`} />
               <span className="text-sm text-muted-foreground">até</span>
               <Input type="time" className="w-28" value={d.to} onChange={(e) => setDay(i, { to: e.target.value })} aria-label={`${DAY_NAMES["pt-BR"][i]} fecha`} />
@@ -211,18 +218,20 @@ const OwnerPanel = () => {
               </Select>
             )}
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
             <Button asChild variant="outline"><Link to={`/loja/${store.slug}`} target="_blank"><ExternalLink className="w-4 h-4 mr-1" />Ver loja</Link></Button>
             <Button variant="outline" onClick={() => { navigator.clipboard.writeText(`${window.location.origin}/loja/${store.slug}`); toast.success("Link copiado"); }}>Copiar link</Button>
-            <Button variant="ghost" onClick={() => supabase.auth.signOut()}><LogOut className="w-4 h-4" /></Button>
+            <Button variant="ghost" aria-label="Sair" onClick={() => supabase.auth.signOut()}><LogOut className="w-4 h-4" /></Button>
           </div>
         </div>
       </header>
       <main className="max-w-5xl mx-auto px-4 py-6">
         <Tabs defaultValue="orders" key={store.id}>
-          <TabsList><TabsTrigger value="orders">Pedidos</TabsTrigger><TabsTrigger value="menu">Cardápio</TabsTrigger><TabsTrigger value="store">Minha loja</TabsTrigger></TabsList>
+          <TabsList className="h-auto flex flex-wrap justify-start"><TabsTrigger value="orders">Pedidos</TabsTrigger><TabsTrigger value="menu">Cardápio</TabsTrigger><TabsTrigger value="store">Minha loja</TabsTrigger><TabsTrigger value="customers">Clientes</TabsTrigger><TabsTrigger value="referrals">Indicações</TabsTrigger></TabsList>
           <TabsContent value="orders" className="mt-4"><OrdersTab store={store} /></TabsContent>
           <TabsContent value="menu" className="mt-4"><ProductsTab store={store} /></TabsContent>
+          <TabsContent value="customers" className="mt-4"><OrdersTab store={store} customersOnly /></TabsContent>
+          <TabsContent value="referrals" className="mt-4"><ReferralsTab storeId={store.id} /></TabsContent>
           <TabsContent value="store" className="mt-4"><StoreTab store={store} onSaved={load} /></TabsContent>
         </Tabs>
         <p className="text-sm text-muted-foreground mt-8"><Link to="/criar-loja" className="underline">Criar outra loja</Link></p>

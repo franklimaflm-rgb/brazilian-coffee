@@ -236,3 +236,10 @@ All colors MUST be HSL.
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15) !important;
   }
 }
+/* Tenant brand colors are supplied as validated semantic custom properties. */
+.store-theme { --primary: var(--store-brand); --primary-foreground: var(--store-brand-foreground); --ring: var(--store-brand); }
+.store-brand-band { background: hsl(var(--store-brand)); color: hsl(var(--store-brand-foreground)); }
+
+:root { --platform-overlay: 0 0% 0% / 0.68; --platform-hero-foreground: 0 0% 100%; }
+.platform-hero-shade { background: hsl(var(--platform-overlay)); }
+.platform-hero-text { color: hsl(var(--platform-hero-foreground)); }

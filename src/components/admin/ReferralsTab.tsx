@@ -1,3 +1,4 @@
+import { DEFAULT_STORE_ID } from "@/lib/platform";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
@@ -6,16 +7,16 @@ import { formatDate, money } from "./adminUtils";
 type Code = { code: string; owner_email: string; created_at: string };
 type Ref = { code: string; referred_email: string; discount_amount: number; reward_amount: number; reward_used_order_id: string | null; created_at: string };
 
-export const ReferralsTab = () => {
+export const ReferralsTab = ({ storeId = DEFAULT_STORE_ID }: { storeId?: string }) => {
   const [codes, setCodes] = useState<Code[]>([]);
   const [refs, setRefs] = useState<Ref[]>([]);
 
   useEffect(() => {
-    supabase.from("referral_codes").select("code, owner_email, created_at").order("created_at", { ascending: false })
+    supabase.from("referral_codes").select("code, owner_email, created_at").eq("store_id", storeId).order("created_at", { ascending: false })
       .then(({ data }) => setCodes((data as Code[]) ?? []));
-    supabase.from("referrals").select("code, referred_email, discount_amount, reward_amount, reward_used_order_id, created_at").order("created_at", { ascending: false })
+    supabase.from("referrals").select("code, referred_email, discount_amount, reward_amount, reward_used_order_id, created_at").eq("store_id", storeId).order("created_at", { ascending: false })
       .then(({ data }) => setRefs((data as Ref[]) ?? []));
-  }, []);
+  }, [storeId]);
 
   const totalDiscount = refs.reduce((s, r) => s + Number(r.discount_amount), 0);
   const totalReward = refs.reduce((s, r) => s + Number(r.reward_amount), 0);

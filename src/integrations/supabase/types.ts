@@ -287,18 +287,29 @@ export type Database = {
           code: string
           created_at: string
           owner_email: string
+          store_id: string
         }
         Insert: {
           code: string
           created_at?: string
           owner_email: string
+          store_id?: string
         }
         Update: {
           code?: string
           created_at?: string
           owner_email?: string
+          store_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "referral_codes_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       referrals: {
         Row: {
@@ -311,6 +322,7 @@ export type Database = {
           referrer_email: string
           reward_amount: number
           reward_used_order_id: string | null
+          store_id: string
         }
         Insert: {
           code: string
@@ -322,6 +334,7 @@ export type Database = {
           referrer_email: string
           reward_amount?: number
           reward_used_order_id?: string | null
+          store_id?: string
         }
         Update: {
           code?: string
@@ -333,6 +346,7 @@ export type Database = {
           referrer_email?: string
           reward_amount?: number
           reward_used_order_id?: string | null
+          store_id?: string
         }
         Relationships: [
           {
@@ -354,6 +368,39 @@ export type Database = {
             columns: ["reward_used_order_id"]
             isOneToOne: false
             referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_members: {
+        Row: {
+          role: string
+          store_id: string
+          user_id: string
+        }
+        Insert: {
+          role?: string
+          store_id: string
+          user_id: string
+        }
+        Update: {
+          role?: string
+          store_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_members_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
             referencedColumns: ["id"]
           },
         ]
@@ -492,16 +539,38 @@ export type Database = {
         }
         Returns: string
       }
-      create_store_order: {
+      create_store_guest_order: {
         Args: {
-          _address: Json
-          _customer: Json
-          _instructions: string
+          _address_data: Json
+          _customer_data: Json
           _items: Json
+          _order_data: Json
           _store_id: string
         }
         Returns: string
       }
+      create_store_order:
+        | {
+            Args: {
+              _address: Json
+              _customer: Json
+              _instructions: string
+              _items: Json
+              _store_id: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              _address: Json
+              _customer: Json
+              _instructions: string
+              _items: Json
+              _referral_code: string
+              _store_id: string
+            }
+            Returns: string
+          }
       get_or_create_referral_code: { Args: { _email: string }; Returns: string }
       get_order_by_number: {
         Args: { _email: string; _order_number: string }
@@ -540,6 +609,27 @@ export type Database = {
       store_is_open: {
         Args: { _at?: string; _store_id: string }
         Returns: boolean
+      }
+      store_referral_code: {
+        Args: { _email: string; _store_id: string }
+        Returns: string
+      }
+      store_referral_stats: {
+        Args: { _code: string; _store_id: string }
+        Returns: {
+          referrals_count: number
+          rewards_available: number
+        }[]
+      }
+      track_store_order: {
+        Args: { _email: string; _number: string; _store_id: string }
+        Returns: {
+          created_at: string
+          items: Json
+          order_number: string
+          status: Database["public"]["Enums"]["order_status"]
+          total_amount: number
+        }[]
       }
     }
     Enums: {
